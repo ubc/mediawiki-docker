@@ -41,6 +41,15 @@ RUN install-php-extensions mbstring xml intl mysqli ldap pcntl opcache calendar 
 
 RUN a2enmod rewrite
 
+# Apache comes preinstalled in php:*-apache and is not refreshed by the installs above;
+# upgrade it so Debian security fixes land without waiting for a new php base image
+# (e.g. 2.4.72-1~deb13u1, Dec 2026 httpd CVEs).
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends --only-upgrade \
+        apache2 apache2-bin apache2-data apache2-utils \
+    && rm -rf /var/lib/apt/lists/* \
+    && rm -rf /var/cache/apt/archives/*
+
 WORKDIR /var/www/html
 
 RUN curl -L https://releases.wikimedia.org/mediawiki/$WIKI_VERSION_MAJOR_MINOR/mediawiki-$WIKI_VERSION.tar.gz | tar xz --strip=1

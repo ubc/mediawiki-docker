@@ -16,6 +16,13 @@ RUN apt-get update && \
 # create dirs we need and make sure apache user can access them
 RUN mkdir simplesamlphp-base/ /var/cache/simplesamlphp simplesamlphp/ && \
     chown www-data. simplesamlphp-base/ simplesamlphp/ /var/cache/simplesamlphp
+
+# Apache comes preinstalled in php:*-apache and is not refreshed by the install above;
+# upgrade it so Debian security fixes land without waiting for a new php base image
+# (e.g. 2.4.72-1~deb13u1, Dec 2026 httpd CVEs).
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends --only-upgrade \
+        apache2 apache2-bin apache2-data apache2-utils
 # Composer doesn't like to be root, so we'll run the rest as the apache user
 USER www-data
 
