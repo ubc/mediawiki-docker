@@ -1,4 +1,4 @@
-FROM php:8.3-apache
+FROM ghcr.io/ubc/php:8.3.38-apache
 WORKDIR /var/www
 
 # Install composer & php extension installer
