@@ -1,4 +1,4 @@
-FROM php:8.3.37-apache
+FROM ghcr.io/ubc/php:8.3.38-apache
 
 ENV WIKI_VERSION_MAJOR_MINOR=1.43
 ENV WIKI_VERSION_BUGFIX=14
