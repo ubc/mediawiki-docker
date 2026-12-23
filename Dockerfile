@@ -1,7 +1,7 @@
-FROM php:8.3.36-apache
+FROM php:8.3.38-apache
 
 ENV WIKI_VERSION_MAJOR_MINOR=1.43
-ENV WIKI_VERSION_BUGFIX=10
+ENV WIKI_VERSION_BUGFIX=14
 ENV WIKI_VERSION=$WIKI_VERSION_MAJOR_MINOR.$WIKI_VERSION_BUGFIX
 ENV WIKI_VERSION_STR=1_43
 
@@ -40,6 +40,15 @@ RUN install-php-extensions mbstring xml intl mysqli ldap pcntl opcache calendar 
     && php -r 'exit((new DateTime("2026-12-01 12:00", new DateTimeZone("America/Vancouver")))->getOffset() === -7 * 3600 ? 0 : 1);'
 
 RUN a2enmod rewrite
+
+# Apache comes preinstalled in php:*-apache and is not refreshed by the installs above;
+# upgrade it so Debian security fixes land without waiting for a new php base image
+# (e.g. 2.4.72-1~deb13u1, Dec 2026 httpd CVEs).
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends --only-upgrade \
+        apache2 apache2-bin apache2-data apache2-utils \
+    && rm -rf /var/lib/apt/lists/* \
+    && rm -rf /var/cache/apt/archives/*
 
 WORKDIR /var/www/html
 
