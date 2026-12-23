@@ -1,7 +1,7 @@
 FROM php:8.3.38-apache
 
 ENV WIKI_VERSION_MAJOR_MINOR=1.43
-ENV WIKI_VERSION_BUGFIX=14
+ENV WIKI_VERSION_BUGFIX=15
 ENV WIKI_VERSION=$WIKI_VERSION_MAJOR_MINOR.$WIKI_VERSION_BUGFIX
 ENV WIKI_VERSION_STR=1_43
 
@@ -35,8 +35,10 @@ RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-reco
 # falling back to UTC-8 on 2026-11-01, but BC stays on UTC-7. Users whose time preference
 # is Vancouver would see times an hour early. The PECL extension replaces it with the
 # current database; the check fails the build if Vancouver is still UTC-8 in December 2026.
+# redis: pinned, because without a version the installer chooses its options from PECL's
+# stable.txt, which can disagree with the version pecl downloads (build failure, 2026-12-23).
 COPY --from=mlocati/php-extension-installer /usr/bin/install-php-extensions /usr/local/bin/
-RUN install-php-extensions mbstring xml intl mysqli ldap pcntl opcache calendar zip imagick redis memcached timezonedb \
+RUN install-php-extensions mbstring xml intl mysqli ldap pcntl opcache calendar zip imagick redis-6.3.0 memcached timezonedb \
     && php -r 'exit((new DateTime("2026-12-01 12:00", new DateTimeZone("America/Vancouver")))->getOffset() === -7 * 3600 ? 0 : 1);'
 
 RUN a2enmod rewrite
