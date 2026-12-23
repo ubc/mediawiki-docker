@@ -9,6 +9,7 @@ COPY --from=mlocati/php-extension-installer /usr/bin/install-php-extensions /usr
 # (2026.1) still has BC falling back to UTC-8 on 2026-11-01; BC stays on UTC-7. The check
 # fails the build if Vancouver is still UTC-8 in December 2026.
 RUN apt-get update && \
+    apt-get -y upgrade && \
     apt-get -y install git curl vim  && \
     install-php-extensions zip memcached timezonedb && \
     php -r 'exit((new DateTime("2026-12-01 12:00", new DateTimeZone("America/Vancouver")))->getOffset() === -7 * 3600 ? 0 : 1);'
@@ -28,7 +29,7 @@ USER www-data
 
 # Install simplesamlphp, note we're using an older version for compatibility
 # as the wiki simplesamlphp extension is in a php7 environment
-ARG SIMPLESAMLPHP_TAG=v2.4.4
+ARG SIMPLESAMLPHP_TAG=v2.4.17
 RUN git clone --branch $SIMPLESAMLPHP_TAG https://github.com/simplesamlphp/simplesamlphp.git simplesamlphp-base
 WORKDIR /var/www/simplesamlphp-base
 
@@ -37,8 +38,10 @@ WORKDIR /var/www/simplesamlphp-base
 RUN rm -r cert/
 
 # Use composer to install dependencies
+# psr7 stays on 2.x: the wiki loads this vendor directory into its own PHP process, where
+# MediaWiki 1.43's Guzzle needs psr7 ^2. SimpleSAMLphp 2.4.17 would install 3.x.
 RUN composer install && \
-    composer require simplesamlphp/simplesamlphp-module-metarefresh
+    composer require "guzzlehttp/psr7:^2.13" simplesamlphp/simplesamlphp-module-metarefresh
 
 # Copy config files
 COPY config/ config/
